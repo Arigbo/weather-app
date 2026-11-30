@@ -1,16 +1,18 @@
 "use client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchAirQuality, fetchForecast, searchPlaces } from "@/lib/weather/client";
 import type { Forecast, Place } from "@/lib/weather/types";
 
 const MINUTE = 60_000;
 const CACHE_PREFIX = "wx:fc:";
+const CACHE_INDEX = "wx:fc-index";
 const CACHE_LIMIT = 6;
 
 /**
  * Last good forecast per place in localStorage, so the app paints instantly on
- * return visits and still has something to show offline.
+ * return visits and still has something to show offline. A small index
+ * (id → saved-at) keeps eviction cheap without re-parsing every entry.
  */
 function readCached(id: string): { data: Forecast; at: number } | undefined {
   try {
@@ -23,21 +25,29 @@ function readCached(id: string): { data: Forecast; at: number } | undefined {
 
 function writeCached(id: string, data: Forecast, at: number) {
   try {
+    const index = JSON.parse(localStorage.getItem(CACHE_INDEX) ?? "{}") as Record<string, number>;
+    index[id] = at;
+    const evicted = Object.entries(index)
+      .sort((a, b) => b[1] - a[1])
+      .slice(CACHE_LIMIT)
+      .map(([key]) => key);
+    for (const key of evicted) {
+      localStorage.removeItem(CACHE_PREFIX + key);
+      delete index[key];
+    }
     localStorage.setItem(CACHE_PREFIX + id, JSON.stringify({ data, at }));
-    const keys = Object.keys(localStorage)
-      .filter((k) => k.startsWith(CACHE_PREFIX))
-      .map((k) => ({ k, at: readCached(k.slice(CACHE_PREFIX.length))?.at ?? 0 }))
-      .sort((a, b) => b.at - a.at);
-    keys.slice(CACHE_LIMIT).forEach(({ k }) => localStorage.removeItem(k));
+    localStorage.setItem(CACHE_INDEX, JSON.stringify(index));
   } catch {
     /* storage full or unavailable: caching is best-effort */
   }
 }
 
 export function useForecast(place: Place | null, options: { background?: boolean } = {}) {
-  const cached = place ? readCached(place.id) : undefined;
+  const placeId = place?.id;
+  // Read once per place, not on every render (entries are ~30 KB of JSON).
+  const cached = useMemo(() => (placeId ? readCached(placeId) : undefined), [placeId]);
   const query = useQuery({
-    queryKey: ["forecast", place?.id],
+    queryKey: ["forecast", placeId],
     queryFn: ({ signal }) => fetchForecast(place!.latitude, place!.longitude, { signal }),
     enabled: !!place,
     initialData: cached?.data,
@@ -48,11 +58,13 @@ export function useForecast(place: Place | null, options: { background?: boolean
     refetchIntervalInBackground: options.background ?? false,
   });
 
+  const lastWritten = useRef(cached?.at);
   useEffect(() => {
-    if (place && query.data && query.dataUpdatedAt && query.dataUpdatedAt !== cached?.at) {
-      writeCached(place.id, query.data, query.dataUpdatedAt);
+    if (placeId && query.data && query.dataUpdatedAt && query.dataUpdatedAt !== lastWritten.current) {
+      lastWritten.current = query.dataUpdatedAt;
+      writeCached(placeId, query.data, query.dataUpdatedAt);
     }
-  }, [place, query.data, query.dataUpdatedAt, cached?.at]);
+  }, [placeId, query.data, query.dataUpdatedAt]);
 
   return query;
 }
