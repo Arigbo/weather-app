@@ -5,7 +5,8 @@ import { createMemoryStore, subscriptionId, type PushRecord } from "@/lib/push/s
 import { isAllowedPushEndpoint, parseSubscribeBody, ValidationError } from "@/lib/push/validate";
 import { makeForecast } from "./fixtures";
 
-const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
+// Placeholder subscription keys: validation only checks shape, and delivery is faked.
+const keys = { p256dh: "test-p256dh-public-key", auth: "test-auth" };
 
 function record(over: Partial<PushRecord> = {}): PushRecord {
   const endpoint = over.subscription?.endpoint ?? `https://fcm.googleapis.com/fcm/send/${Math.random()}`;
