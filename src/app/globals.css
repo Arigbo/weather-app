@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --ink-muted: #64748b;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.85);
+  --glass-border: rgb(255 255 255 / 0.65);
+  --hairline: rgb(15 23 42 / 0.08);
+  --accent: #2563eb;
+  --sky-overlay: rgb(255 255 255 / 0);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f1f5f9;
+  --ink-soft: #cbd5e1;
+  --ink-muted: #94a3b8;
+  --glass: rgb(15 23 42 / 0.55);
+  --glass-strong: rgb(15 23 42 / 0.88);
+  --glass-border: rgb(148 163 184 / 0.16);
+  --hairline: rgb(148 163 184 / 0.14);
+  --accent: #60a5fa;
+  --sky-overlay: rgb(2 6 23 / 0.55);
+}
+
+html,
+body {
+  background: #9fcff7;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme="dark"] body {
+  background: #0b1220;
+}
+
+/* ---------- Sky: condition + day/night tinted backdrop ---------- */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--sky);
+  transition: background 0.8s ease;
+}
+
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sky-overlay);
+  transition: background 0.4s ease;
+}
+
+.sky {
+  --sky: linear-gradient(180deg, #5aa7f0 0%, #9fcff7 55%, #e6f2fc 100%);
+}
+.sky[data-sky="clear-night"] {
+  --sky: linear-gradient(180deg, #0b1a3a 0%, #1c2d58 55%, #3a4a78 100%);
+}
+.sky[data-sky="partly-day"] {
+  --sky: linear-gradient(180deg, #6aa2d6 0%, #b3cfea 55%, #edf2f8 100%);
+}
+.sky[data-sky="partly-night"] {
+  --sky: linear-gradient(180deg, #121d38 0%, #283657 55%, #46516c 100%);
+}
+.sky[data-sky="cloudy-day"],
+.sky[data-sky="fog-day"] {
+  --sky: linear-gradient(180deg, #8797ac 0%, #c0c9d4 55%, #eceff3 100%);
+}
+.sky[data-sky="cloudy-night"],
+.sky[data-sky="fog-night"] {
+  --sky: linear-gradient(180deg, #1b2230 0%, #353e4f 55%, #545c6b 100%);
+}
+.sky[data-sky="rain-day"],
+.sky[data-sky="drizzle-day"] {
+  --sky: linear-gradient(180deg, #4d6784 0%, #8aa0b6 55%, #d3dce5 100%);
+}
+.sky[data-sky="rain-night"],
+.sky[data-sky="drizzle-night"] {
+  --sky: linear-gradient(180deg, #111a28 0%, #26364a 55%, #43546a 100%);
+}
+.sky[data-sky="snow-day"] {
+  --sky: linear-gradient(180deg, #a9bfd8 0%, #d9e4f0 55%, #f7f9fc 100%);
+}
+.sky[data-sky="snow-night"] {
+  --sky: linear-gradient(180deg, #1c2638 0%, #3a4760 55%, #67748c 100%);
+}
+.sky[data-sky="storm-day"] {
+  --sky: linear-gradient(180deg, #2c3147 0%, #4c5170 55%, #868aa3 100%);
+}
+.sky[data-sky="storm-night"] {
+  --sky: linear-gradient(180deg, #0c0e18 0%, #20243a 55%, #3b3f58 100%);
+}
+
+/* Text sitting directly on a dark sky (outside cards) needs to flip to light. */
+.on-sky {
+  color: var(--ink);
+}
+.sky-dark .on-sky {
+  color: #f8fafc;
+}
+
+/* ---------- Surfaces ---------- */
+
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.25) inset,
+    0 10px 30px -12px rgb(15 23 42 / 0.25);
+}
+
+@utility glass-strong {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 20px 50px -20px rgb(15 23 42 / 0.45);
+}
+
+@utility text-ink {
+  color: var(--ink);
+}
+@utility text-ink-soft {
+  color: var(--ink-soft);
+}
+@utility text-ink-muted {
+  color: var(--ink-muted);
+}
+@utility border-hairline {
+  border-color: var(--hairline);
+}
+@utility divide-hairline {
+  & > :not(:last-child) {
+    border-color: var(--hairline);
+  }
+}
+
+@utility skeleton {
+  background: linear-gradient(90deg, rgb(148 163 184 / 0.18) 25%, rgb(148 163 184 / 0.32) 50%, rgb(148 163 184 / 0.18) 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 0.75rem;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
